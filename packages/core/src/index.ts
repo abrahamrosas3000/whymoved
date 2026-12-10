@@ -1,0 +1,15 @@
+export { config } from "./config.ts";
+export { CoinGeckoClient, CoinGeckoError } from "./coingecko/client.ts";
+export { Ledger, type Fact, type Source } from "./evidence.ts";
+export { resolveTarget, investigate, type Target, type Investigation } from "./agent/investigate.ts";
+export { analyze, type Analysis, type Driver, type Verdict } from "./agent/analyze.ts";
+export { validateNote } from "./agent/validate.ts";
+export { templateNote, writeNote } from "./agent/write.ts";
+export { explainMove, noteHash } from "./agent/pipeline.ts";
+export { walletMovers, solanaMarketMovers, type Mover } from "./agent/detect.ts";
+export type { Note, NoteBody } from "./agent/note.ts";
+export { fmtFact, fmtPct, fmtUsd } from "./agent/format.ts";
+export { isSolanaAddress } from "./solana/address.ts";
+export { verifyAnchor, explorerTxUrl, memoText } from "./solana/anchor.ts";
+export { Store, type Watch } from "./store/db.ts";
+export { renderPlain, renderTelegram, usedIds } from "./render.ts";

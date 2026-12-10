@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.next/
+.env
+.env.*
+!.env.example
+*.db
+*.db-*
+data/
+keys/
+*.keypair.json
+.DS_Store
+*.tsbuildinfo

@@ -1,0 +1,24 @@
+{
+  "name": "whymoved",
+  "private": true,
+  "version": "0.1.0",
+  "description": "WhyMoved: a grounded \"why did it move?\" agent for Solana tokens, powered by CoinGecko data",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build": "npm run build -w @whymoved/core",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm test -w @whymoved/core",
+    "why": "npm run why -w @whymoved/core --",
+    "movers": "npm run movers -w @whymoved/core --",
+    "worker": "npm run worker -w @whymoved/core",
+    "bot": "npm run bot -w @whymoved/core",
+    "web": "npm run dev -w @whymoved/web",
+    "setup:devnet": "npm run setup:devnet -w @whymoved/core"
+  },
+  "engines": {
+    "node": ">=22.13"
+  }
+}

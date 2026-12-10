@@ -1,0 +1,32 @@
+{
+  "name": "@whymoved/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "why": "tsx src/cli.ts why",
+    "movers": "tsx src/cli.ts movers",
+    "worker": "tsx src/worker.ts",
+    "bot": "tsx src/bot/telegram.ts",
+    "setup:devnet": "tsx src/scripts/setup-devnet.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.18.0",
+    "@solana/web3.js": "^1.99.0",
+    "dotenv": "^18.0.10",
+    "grammy": "^1.48.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}
