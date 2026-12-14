@@ -1,4 +1,4 @@
-import { CoinGeckoClient, CoinGeckoError, docsUrlFor } from "../coingecko/client.ts";
+import { CoinGeckoClient, docsUrlFor, isNotFound } from "../coingecko/client.ts";
 import type {
   CategoryMarket,
   CoinDetail,
@@ -9,6 +9,7 @@ import type {
   OnchainTokenInfo,
   OnchainTrade,
   SearchResult,
+  TickersResponse,
   SimplePrice,
 } from "../coingecko/types.ts";
 import { Ledger, toNum } from "../evidence.ts";
@@ -31,6 +32,21 @@ export interface Investigation {
 }
 
 const NEWS_WINDOW_H = 72;
+
+// Coin names that are also everyday words ("Portal", "Render") match unrelated
+// headlines, so for those only the ticker counts as a mention.
+const COMMON_WORD_NAMES = new Set(["portal", "render", "maker", "compound", "graph", "chain", "link", "step", "drift", "gas", "sun", "ray", "port", "space", "zeta", "hive", "status", "civic", "origin"]);
+
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** True when a headline plainly names the token, so tag-only matches are not treated as catalysts. */
+export function newsMentions(title: string, target: { name: string; symbol: string }): boolean {
+  const sym = target.symbol.toUpperCase();
+  if (sym.length >= 2 && new RegExp(`(^|[^A-Za-z0-9])\\$?${escapeRe(sym)}([^A-Za-z0-9]|$)`).test(title)) return true;
+  const name = target.name.trim();
+  if (!name || COMMON_WORD_NAMES.has(name.toLowerCase())) return false;
+  return new RegExp(`(^|[^A-Za-z0-9])${escapeRe(name)}([^A-Za-z0-9]|$)`, "i").test(title);
+}
 const NEW_POOL_WINDOW_D = 7;
 // Very broad categories explain little; prefer specific ones (smaller market cap).
 const MAX_CATEGORIES = 4;
@@ -43,7 +59,7 @@ export async function resolveTarget(cg: CoinGeckoClient, input: string): Promise
       const { data } = await cg.get<CoinDetail>(`/coins/solana/contract/${q}`);
       return fromCoin(data, q);
     } catch (err) {
-      if (!(err instanceof CoinGeckoError) || err.status !== 404) throw err;
+      if (!isNotFound(err)) throw err;
       // Not listed on CoinGecko: fall back to the onchain (GeckoTerminal) token.
       const { data } = await cg.get<OnchainTokenInfo>(`/onchain/networks/solana/tokens/${q}/info`);
       const a = data.data.attributes;
@@ -56,7 +72,7 @@ export async function resolveTarget(cg: CoinGeckoClient, input: string): Promise
     const { data } = await cg.get<CoinDetail>(`/coins/${encodeURIComponent(q.toLowerCase())}`, COIN_PARAMS);
     return fromCoin(data);
   } catch (err) {
-    if (!(err instanceof CoinGeckoError) || err.status !== 404) throw err;
+    if (!isNotFound(err)) throw err;
   }
   const { data: search } = await cg.get<SearchResult>("/search", { query: q });
   const sym = q.replace(/^\$/, "").toLowerCase();
@@ -150,6 +166,30 @@ export async function investigate(cg: CoinGeckoClient, target: Target, now = new
     ledger.add(s.id, "volume.spike_ratio", `${target.symbol} 24h volume vs 7-day average`, round(latest[1] / avg, 2), "ratio");
   });
 
+  // 2b) Where did it trade? Volume by exchange (CEX and DEX), to name the venue behind the move.
+  await step("Exchange breakdown", async () => {
+    if (!target.coinId) return;
+    const { data, endpoint } = await cg.get<TickersResponse>(`/coins/${target.coinId}/tickers`, {
+      order: "volume_desc",
+      depth: false,
+    });
+    const byExchange = new Map<string, number>();
+    for (const t of data.tickers) {
+      if (t.is_anomaly || t.is_stale) continue;
+      const v = t.converted_volume?.usd ?? 0;
+      if (v > 0) byExchange.set(t.market.name, (byExchange.get(t.market.name) ?? 0) + v);
+    }
+    const total = [...byExchange.values()].reduce((a, b) => a + b, 0);
+    if (total <= 0) return;
+    const ranked = [...byExchange.entries()].sort((a, b) => b[1] - a[1]);
+    const s = src(`Markets by exchange: ${target.symbol}`, endpoint, cgPage ? `${cgPage}#markets` : undefined);
+    ledger.add(s.id, "venues.exchange_count", "Exchanges with recent volume", byExchange.size, "count");
+    ranked.slice(0, 2).forEach(([name, v], i) => {
+      ledger.add(s.id, `venues.top${i + 1}.name`, i === 0 ? "Exchange with the most 24h volume" : "Second exchange by 24h volume", name, "text");
+      ledger.add(s.id, `venues.top${i + 1}.share_pct`, `${name} share of 24h volume`, round((v / total) * 100, 1), "pct");
+    });
+  });
+
   // 3) Market benchmarks: did everything move, or just this token?
   await step("Market benchmarks", async () => {
     const { data, endpoint } = await cg.get<SimplePrice>("/simple/price", {
@@ -196,9 +236,13 @@ export async function investigate(cg: CoinGeckoClient, target: Target, now = new
   await step("News", async () => {
     if (!target.coinId) return;
     const { data, endpoint } = await cg.get<NewsItem[]>("/news", { coin_id: target.coinId, type: "news", per_page: 10 });
-    const recent = data.filter((i) => hoursBetween(i.posted_at, now) <= NEWS_WINDOW_H).slice(0, 4);
+    const inWindow = data.filter((i) => hoursBetween(i.posted_at, now) <= NEWS_WINDOW_H);
+    const recent = inWindow.filter((i) => newsMentions(i.title, target)).slice(0, 4);
     const s = src(`CoinGecko News: ${target.symbol}`, endpoint, cgPage ? `${cgPage}#news` : undefined);
-    ledger.add(s.id, "news.count_72h", "News articles in the last 72h", recent.length, "count");
+    ledger.add(s.id, "news.count_72h", "News articles in the last 72h that name the token", recent.length, "count");
+    if (inWindow.length > recent.length) {
+      ledger.add(s.id, "news.filtered_72h", "Tagged articles dropped because the headline does not name the token", inWindow.length - recent.length, "count");
+    }
     recent.forEach((i, n) => {
       ledger.add(s.id, `news.${n + 1}.title`, `News (${i.source_name ?? i.author ?? "source"})`, i.title, "text");
       ledger.add(s.id, `news.${n + 1}.url`, "News link", i.url, "text");

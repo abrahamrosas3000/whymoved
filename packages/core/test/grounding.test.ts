@@ -114,3 +114,17 @@ describe("templateNote", () => {
     }
   });
 });
+
+import { newsMentions } from "../src/agent/investigate.ts";
+
+describe("news relevance", () => {
+  it("keeps headlines that name the token and drops tag-only matches", () => {
+    const jup = { name: "Jupiter", symbol: "JUP" };
+    expect(newsMentions("Jupiter launches Adaptive Swap in beta", jup)).toBe(true);
+    expect(newsMentions("$JUP rallies after buyback", jup)).toBe(true);
+    expect(newsMentions("Quant (QNT) Up 6.5% as Altcoins Rebound", jup)).toBe(false);
+    const portal = { name: "Portal", symbol: "PORTAL" };
+    expect(newsMentions("Maryland Declares Cyber Emergency as Benefits Portal Stays Down", portal)).toBe(false);
+    expect(newsMentions("PORTAL jumps 50% on Binance volume", portal)).toBe(true);
+  });
+});

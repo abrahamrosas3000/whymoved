@@ -144,3 +144,14 @@ export interface WalletBalances {
     };
   };
 }
+
+export interface TickersResponse {
+  tickers: Array<{
+    base: string;
+    target: string;
+    market: { name: string; identifier: string };
+    converted_volume?: { usd?: number };
+    is_anomaly?: boolean;
+    is_stale?: boolean;
+  }>;
+}

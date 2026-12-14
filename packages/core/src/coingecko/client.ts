@@ -18,7 +18,14 @@ export class CoinGeckoError extends Error {
   ) {
     super(message);
     this.name = "CoinGeckoError";
+    // Keep instanceof working when the class is down-leveled or bundled twice.
+    Object.setPrototypeOf(this, new.target.prototype);
   }
+}
+
+/** True for a CoinGecko "not found" error. Duck-typed: bundlers can break instanceof. */
+export function isNotFound(err: unknown): boolean {
+  return typeof err === "object" && err !== null && (err as { status?: unknown }).status === 404;
 }
 
 type Params = Record<string, string | number | boolean | undefined>;
@@ -134,6 +141,7 @@ export function docsUrlFor(path: string): string | undefined {
     [/^\/coins\/categories$/, "coins-categories"],
     [/^\/coins\/[^/]+\/contract\//, "coins-contract-address"],
     [/^\/coins\/[^/]+\/market_chart/, "coins-id-market-chart"],
+    [/^\/coins\/[^/]+\/tickers/, "coins-id-tickers"],
     [/^\/coins\/[^/]+$/, "coins-id"],
     [/^\/simple\/price/, "simple-price"],
     [/^\/insights/, "insights"],

@@ -62,8 +62,12 @@ export function templateNote(inv: Investigation, a: Analysis): NoteBody {
     );
   }
   if (a.venue === "cex" && L.get("derived.solana_dex_share_pct")) {
+    const top = L.get("venues.top1.name");
     sentences.push(
-      `Only ${v("derived.solana_dex_share_pct")} ${c("derived.solana_dex_share_pct")} of the 24h volume traded on Solana DEXes, so the move happened mostly on centralized exchanges.`,
+      `Only ${v("derived.solana_dex_share_pct")} ${c("derived.solana_dex_share_pct")} of the 24h volume traded on Solana DEXes, so the move happened mostly on centralized exchanges` +
+        (top && L.get("venues.top1.share_pct")
+          ? `, led by ${top.value} with ${v("venues.top1.share_pct")} of volume ${c("venues.top1.name")}${c("venues.top1.share_pct")}.`
+          : "."),
     );
   } else if (a.venue === "solana_dex" && L.get("derived.solana_dex_share_pct")) {
     sentences.push(`${v("derived.solana_dex_share_pct")} ${c("derived.solana_dex_share_pct")} of the 24h volume traded on Solana DEXes, so onchain flows are the main venue.`);
