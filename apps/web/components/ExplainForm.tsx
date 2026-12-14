@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-export function ExplainForm({ initial = "" }: { initial?: string }) {
+export function ExplainForm({ initial = "", examples = [] }: { initial?: string; examples?: string[] }) {
   const router = useRouter();
   const [q, setQ] = useState(initial);
   const [busy, setBusy] = useState(false);
@@ -41,11 +41,31 @@ export function ExplainForm({ initial = "" }: { initial?: string }) {
           type="text"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Ticker, CoinGecko id or Solana mint (e.g. BONK, jupiter-exchange-solana)"
+          placeholder="BONK, JUP, a CoinGecko id or a Solana mint"
           aria-label="Token to explain"
         />
-        <button disabled={busy}>{busy ? "Investigating…" : "Why did it move?"}</button>
+        <button disabled={busy}>{busy ? "Investigating…" : "Explain"}</button>
       </form>
+      {examples.length > 0 && (
+        <div className="chips">
+          Try
+          {examples.map((x) => (
+            <button
+              key={x}
+              type="button"
+              className="chip"
+              disabled={busy}
+              onClick={() => {
+                setQ(x);
+                void submit(x);
+              }}
+            >
+              {x}
+            </button>
+          ))}
+        </div>
+      )}
+      {busy && <p className="muted" style={{ textAlign: "center", fontSize: 14 }}>Checking CoinGecko data… usually a few seconds.</p>}
       {error && <p className="error">{error}</p>}
     </div>
   );

@@ -62,7 +62,7 @@ Optional pieces:
 |---|---|
 | Claude-written notes | Set `ANTHROPIC_API_KEY` in `.env` (model: `WHYMOVED_MODEL`, default `claude-opus-5-5`). Without it, notes come from the template. |
 | Telegram bot + wallet alerts | Create a bot with @BotFather and set `TELEGRAM_BOT_TOKEN`. Deployed, it runs inside the web app (below). Locally, `npm run bot` runs it with long polling. |
-| Solana anchoring | `npm run setup:devnet` creates a git-ignored keypair in `keys/`. Fund it at https://faucet.solana.com, then set `SOLANA_MEMO_KEYPAIR=./keys/memo-devnet.json`. |
+| Solana anchoring | Mainnet: set `SOLANA_CLUSTER=mainnet-beta`, `SOLANA_MEMO_KEYPAIR=<path>` and `SOLANA_MEMO_AUTOCREATE=1`, then fund the address shown in the footer. Devnet: `npm run setup:devnet` and the faucet. |
 | Background feed | `npm run worker` explains top movers and watched wallets every `WORKER_INTERVAL_MIN` minutes. |
 
 Tests: `npm test`. Typecheck: `npm run typecheck`.
@@ -91,6 +91,7 @@ One Web Service with a persistent disk:
 | Health check path | `/` |
 | Disk | mount at `/var/data` |
 | Environment | `COINGECKO_API_KEY`, `DB_PATH=/var/data/whymoved.db`, `NODE_VERSION=22`, optional `TELEGRAM_BOT_TOKEN`, `ANTHROPIC_API_KEY` |
+| Solana recording | `SOLANA_CLUSTER=mainnet-beta`, `SOLANA_MEMO_KEYPAIR=/var/data/memo-keypair.json`, `SOLANA_MEMO_AUTOCREATE=1` |
 
 The web API rate-limits each IP, caps concurrent investigations, and validates input; the app sends standard security headers.
 
@@ -121,7 +122,9 @@ CoinGecko data is attributed wherever it is shown: in every note, the web footer
 
 - **Wallet connection:** connect any Wallet Standard wallet (Phantom, Solflare, Backpack…) on the web. WhyMoved reads only the public address (it never asks to sign) and explains the moves in *your* holdings. In Telegram, `/watch <wallet>` does the same with alerts.
 - **Solana onchain data:** holder concentration, mint and freeze authority, Solana DEX pools, new pools, buy/sell transaction counts and large trades all come from CoinGecko's onchain API on the `solana` network.
-- **Proof on Solana:** each note is hashed (sha256 over canonical JSON of the note, its facts and sources) and the hash is written to Solana with the **Memo program** (`whymoved:v1:<noteId>:<hash>`). The **Verify** button recomputes the hash from the stored note and checks it against the onchain memo.
+- **Every answer recorded on Solana mainnet:** each note is hashed (sha256 over canonical JSON of the note, its facts and sources) and the hash is written to Solana with the **Memo program** (`whymoved:v1:<noteId>:<hash>`), one transaction per answer. The **Verify** button recomputes the hash from the stored note and checks it against the onchain memo, so nobody (including us) can quietly edit an answer.
+- **Cheap by design:** a memo transaction pays the 5,000-lamport base fee plus a ~100-lamport priority fee (20k compute units at 5,000 micro-lamports), about **0.0000051 SOL per answer**: 0.05 SOL records roughly 10,000 answers. Repeated questions within 10 minutes reuse the same note, so they cost nothing.
+- **No secret in config:** with `SOLANA_MEMO_AUTOCREATE=1` the server creates its recording keypair on its own disk (file mode 600) on first start. The public address appears in the site footer and at `/api/anchor`; send it a little SOL and recording starts. Until then notes are still hashed, just not recorded.
 
 ## Architecture
 

@@ -55,8 +55,12 @@ export const config = {
   },
   solana: {
     cluster: str("SOLANA_CLUSTER", "devnet"),
-    rpcUrl: str("SOLANA_RPC_URL", "https://api.devnet.solana.com"),
+    rpcUrl: str("SOLANA_RPC_URL", str("SOLANA_CLUSTER", "devnet") === "mainnet-beta" ? "https://api.mainnet-beta.solana.com" : "https://api.devnet.solana.com"),
     memoKeypairPath: fromRoot(str("SOLANA_MEMO_KEYPAIR")),
+    /** Create the anchoring keypair on first start if the file is missing (it never leaves the server's disk). */
+    memoAutoCreate: str("SOLANA_MEMO_AUTOCREATE") === "1",
+    /** Priority fee in micro-lamports per compute unit; the memo uses ~20k units, so 5000 adds ~100 lamports. */
+    priorityMicroLamports: num("SOLANA_PRIORITY_MICROLAMPORTS", 5000),
   },
   agent: {
     moveThresholdPct: num("MOVE_THRESHOLD_PCT", 10),

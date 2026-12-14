@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { CoinGeckoClient } from "../coingecko/client.ts";
-import { anchorNote, anchoringEnabled, canonicalJson, sha256Hex } from "../solana/anchor.ts";
+import { anchorNote, anchorStatus, anchoringEnabled, canonicalJson, sha256Hex } from "../solana/anchor.ts";
 import { analyze } from "./analyze.ts";
 import { investigate, resolveTarget, round, type Target } from "./investigate.ts";
 import type { Note } from "./note.ts";
@@ -70,7 +70,8 @@ export async function explainMove(cg: CoinGeckoClient, input: string | Target, o
     hash,
   };
 
-  if (opts.anchor ?? anchoringEnabled()) {
+  // Skip quietly when the anchoring wallet has no SOL yet, instead of failing every note.
+  if ((opts.anchor ?? anchoringEnabled()) && (opts.anchor || (await anchorStatus()).ready)) {
     progress("anchoring on Solana");
     try {
       note.anchor = await anchorNote(id, hash);
