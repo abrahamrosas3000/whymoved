@@ -6,6 +6,8 @@ When a token you hold jumps or dumps, WhyMoved investigates and writes a short n
 
 > Built for the CoinGecko × Superteam hackathon, **Long Tail: AI Agents** track. New project, built from 1 Dec 2026.
 
+**Live app:** https://whymoved.onrender.com · **Telegram:** the same deployment runs the bot (see [Telegram](#telegram-bot-same-app-same-notes)).
+
 ![Home](docs/home.png)
 
 ## What it does
@@ -17,11 +19,11 @@ When a token you hold jumps or dumps, WhyMoved investigates and writes a short n
    - How the token's **categories** moved (was it the whole sector?)
    - **CoinGecko AI Coin Insights** and **news** from the last 72h
    - Solana onchain: holder concentration, mint/freeze authority, GeckoTerminal trust score, DEX pools (including **pools created in the last 7 days**), buy/sell imbalance, and **large trades**
-   - Where the volume traded: Solana DEXes vs centralized exchanges
+   - Where the volume traded: Solana DEXes vs centralized exchanges, and which exchange led
 3. **Analyzes** the signals deterministically: which driver accounts for the most of the move (market, sector, catalyst, onchain flows), plus risk flags. Moves under 3% are called what they are: not a move.
 4. **Writes** the note with Claude, constrained to the fact ledger, or with a deterministic template when no Claude key is set.
 5. **Validates** the note: every citation must exist, every bullet must cite, every number must match a fact (allowing for rounding and K/M/B). A failing Claude note gets one repair round, then falls back to the template. Notes are never published with an unverifiable figure.
-6. **Delivers** it on the web and in Telegram, and **anchors** its sha256 on Solana with the Memo program.
+6. **Delivers** it on the web and in Telegram (one app, one feed of notes), and **anchors** its sha256 on Solana with the Memo program.
 
 ![A note](docs/note.png)
 
@@ -59,13 +61,38 @@ Optional pieces:
 | Feature | Setup |
 |---|---|
 | Claude-written notes | Set `ANTHROPIC_API_KEY` in `.env` (model: `WHYMOVED_MODEL`, default `claude-opus-5-5`). Without it, notes come from the template. |
-| Telegram bot + wallet alerts | Create a bot with @BotFather, set `TELEGRAM_BOT_TOKEN`, then `npm run bot`. Commands: `/why`, `/watch <wallet>`, `/movers`, `/wallet`, `/unwatch`. Set `PUBLIC_WEB_URL` to link notes to the web app. |
+| Telegram bot + wallet alerts | Create a bot with @BotFather and set `TELEGRAM_BOT_TOKEN`. Deployed, it runs inside the web app (below). Locally, `npm run bot` runs it with long polling. |
 | Solana anchoring | `npm run setup:devnet` creates a git-ignored keypair in `keys/`. Fund it at https://faucet.solana.com, then set `SOLANA_MEMO_KEYPAIR=./keys/memo-devnet.json`. |
 | Background feed | `npm run worker` explains top movers and watched wallets every `WORKER_INTERVAL_MIN` minutes. |
 
 Tests: `npm test`. Typecheck: `npm run typecheck`.
 
 > Behind an HTTP proxy, Node's built-in `fetch` needs `NODE_USE_ENV_PROXY=1` to honor `HTTPS_PROXY`.
+
+## Telegram bot: same app, same notes
+
+The bot is not a separate product. When the web app starts with `TELEGRAM_BOT_TOKEN` set, it registers a Telegram webhook at `/api/telegram` (protected by a secret header derived from the token), so the bot and the website share one process, one database and one feed:
+
+- `/why BONK` in Telegram writes a note that also appears in the web feed, and the reply links to its page with full sources and the Solana proof.
+- Each note page has **Open in Telegram** (`t.me/<bot>?start=note_<id>`), which opens that note in the chat.
+- `/watch <wallet>` stores the wallet and the app scans it every `WORKER_INTERVAL_MIN` minutes, sending an alert with the note when a holding moves past the threshold.
+- Asking for the same token twice within 10 minutes, from either place, reuses the note instead of spending API calls again.
+
+The public URL comes from `PUBLIC_WEB_URL`, or `RENDER_EXTERNAL_URL` on Render. Running `npm run bot` locally with the same token removes the webhook; it is set again when the web app restarts.
+
+## Deploy (Render)
+
+One Web Service with a persistent disk:
+
+| Setting | Value |
+|---|---|
+| Build command | `npm install && npm run build -w @whymoved/web` |
+| Start command | `npm run start -w @whymoved/web` |
+| Health check path | `/` |
+| Disk | mount at `/var/data` |
+| Environment | `COINGECKO_API_KEY`, `DB_PATH=/var/data/whymoved.db`, `NODE_VERSION=22`, optional `TELEGRAM_BOT_TOKEN`, `ANTHROPIC_API_KEY` |
+
+The web API rate-limits each IP, caps concurrent investigations, and validates input; the app sends standard security headers.
 
 ## How CoinGecko API is used
 
@@ -78,6 +105,7 @@ CoinGecko data is the whole product: every sentence in a note comes from these e
 | Volume vs 7-day baseline | `/coins/{id}/market_chart` |
 | Market backdrop | `/simple/price` (SOL, BTC) |
 | Sector moves | `/coins/categories` |
+| Which exchanges carried the volume | `/coins/{id}/tickers` |
 | Catalysts | `/insights` (AI Coin Insights, Analyst+), `/news` (Analyst+) |
 | Detect Solana-ecosystem movers | `/coins/markets?category=solana-ecosystem` |
 | Detect movers in a user's wallet | `/onchain/wallets/{address}/balances` (Analyst+) |
@@ -109,9 +137,13 @@ packages/core            the agent (TypeScript, no framework)
   agent/pipeline.ts      resolve → investigate → analyze → write → hash → anchor
   solana/anchor.ts       Memo-program anchoring and verification
   store/db.ts            SQLite (node:sqlite): notes, watches, deliveries
-  bot/telegram.ts        Telegram bot + periodic wallet scan
+  agent/service.ts       shared explain-with-reuse and concurrency cap (web + bot)
+  bot/bot.ts             Telegram handlers + wallet-alert scan
+  bot/telegram.ts        local long-polling runner
   worker.ts              background scanner
-apps/web                 Next.js app: explain form, wallet holdings, notes with clickable citations
+apps/web                 Next.js app: explain form, movers, wallet holdings, notes with clickable citations
+  app/api/telegram       Telegram webhook (the bot runs inside the web app)
+  instrumentation.ts     registers the webhook and starts wallet alerts on boot
 ```
 
 ### Why the notes can be trusted
@@ -123,7 +155,7 @@ apps/web                 Next.js app: explain form, wallet holdings, notes with 
 ## Limitations
 
 - Heuristic attribution: the notes say "coincides with", not "caused by". Many large moves happen on centralized exchanges, where onchain data can't explain them; the note says so.
-- News and Insights are matched by coin, not by sentiment; Claude reads them, the template only lists them.
+- News is matched by coin and kept only when the headline names the token (tag-only matches are counted and dropped). Claude reads Insights and news; the template only lists them.
 
 ## License
 

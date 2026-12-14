@@ -13,3 +13,5 @@ export { isSolanaAddress } from "./solana/address.ts";
 export { verifyAnchor, explorerTxUrl, memoText } from "./solana/anchor.ts";
 export { Store, type Watch } from "./store/db.ts";
 export { renderPlain, renderTelegram, usedIds } from "./render.ts";
+export { explainCached, BusyError, isBusy } from "./agent/service.ts";
+export { createWhyBot, BOT_COMMANDS } from "./bot/bot.ts";

@@ -3,6 +3,7 @@ import { fmtFact, fmtPct, usedIds } from "@whymoved/core";
 import { Cited } from "@/components/Cited";
 import { VerifyButton } from "@/components/VerifyButton";
 import { services } from "@/lib/server";
+import { botUsername } from "@/lib/telegram";
 
 export const dynamic = "force-dynamic";
 
@@ -11,6 +12,7 @@ export default async function NotePage({ params }: { params: Promise<{ id: strin
   const note = services().store.getNote(id);
   if (!note) notFound();
 
+  const bot = await botUsername();
   const used = usedIds(note);
   const sources = new Map(note.sources.map((s) => [s.id, s]));
   const move = note.analysis.move24hPct;
@@ -51,6 +53,14 @@ export default async function NotePage({ params }: { params: Promise<{ id: strin
           {note.analysis.venue && <span className="pill">volume venue: {note.analysis.venue.replace("_", " ")}</span>}{" "}
           <span className="pill">written by {note.writer === "claude" ? `Claude (${note.writerModel ?? "model"})` : "template"}</span>
         </p>
+        {bot && (
+          <p style={{ marginTop: 12, fontSize: 14 }}>
+            <a href={`https://t.me/${bot}?start=note_${note.id}`} target="_blank" rel="noreferrer">
+              Open in Telegram
+            </a>
+            <span className="muted"> · send <code>/watch &lt;wallet&gt;</code> there to get notes like this when your tokens move</span>
+          </p>
+        )}
       </article>
 
       <section className="panel">
