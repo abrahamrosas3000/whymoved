@@ -6,7 +6,7 @@ When a token you hold jumps or dumps, WhyMoved investigates and writes a short n
 
 > Built for the CoinGecko × Superteam hackathon, **Long Tail: AI Agents** track. New project, built from 1 Dec 2026.
 
-**Live app:** https://whymoved.onrender.com · **Telegram:** the same deployment runs the bot (see [Telegram](#telegram-bot-same-app-same-notes)).
+**Live app:** https://whymoved.onrender.com · **Telegram:** [@whymoved_sol_bot](https://t.me/whymoved_sol_bot), run by the same deployment (see [Telegram](#telegram-bot-same-app-same-notes)).
 
 ![Home](docs/home.png)
 
