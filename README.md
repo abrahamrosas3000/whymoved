@@ -10,6 +10,17 @@ When a token you hold jumps or dumps, WhyMoved investigates and writes a short n
 
 ![Home](docs/home.png)
 
+**Demo video (1:40):** [`docs/whymoved-demo.mp4`](docs/whymoved-demo.mp4), a narrated recording of the live app.
+
+## What's original here
+
+WhyMoved was written from scratch for this hackathon (no template or Builder Kit recipe code). What it adds beyond "ask an LLM about a token":
+
+- **Evidence ledger + validator:** every API response becomes a source, every number a fact; notes that cite unknown facts or contain numbers not in the data are rejected.
+- **Deterministic attribution:** code separates market, sector, news, venue (CEX vs Solana DEX, and which exchange) and onchain flows before any text is written, and says "no clear driver" when that is the honest answer.
+- **Proof on Solana:** each answer's hash is recorded with the Memo program for ~0.000005 SOL and can be re-verified.
+- **One agent, two surfaces:** the Telegram bot runs inside the web app via webhook, sharing notes, the feed and wallet alerts.
+
 ## What it does
 
 1. **Detects** moves: tokens in your connected Solana wallet that moved more than a threshold (default 10%) in 24h, plus the biggest movers in the Solana ecosystem.
