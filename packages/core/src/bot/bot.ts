@@ -48,7 +48,7 @@ export function createWhyBot({ token, cg, store, webUrl }: WhyBotOptions) {
     "/movers — biggest Solana-ecosystem movers right now",
     ...(web ? ["", `Every note is also on the web with its sources: ${web}`] : []),
     "",
-    "<i>Data provided by CoinGecko. Not financial advice.</i>",
+    "<i>Data by CoinGecko API. Not financial advice.</i>",
   ].join("\n");
 
   // Investigations take a few seconds (longer with Claude), so they run after the
@@ -120,7 +120,7 @@ export function createWhyBot({ token, cg, store, webUrl }: WhyBotOptions) {
     if (!movers.length) return ctx.reply("No Solana-ecosystem token moved past the threshold with enough volume.");
     const lines = movers.map((m) => `• <b>${m.symbol}</b> ${fmtPct(m.change24hPct)} · vol ${fmtUsd(m.volume24hUsd ?? 0)}`);
     const tail = web ? `Live feed: ${web}` : "";
-    await send(ctx.chat.id, ["<b>Top Solana movers (24h)</b>", ...lines, "", "/why &lt;ticker&gt; to explain one.", tail, "<i>Data provided by CoinGecko</i>"].filter(Boolean).join("\n"));
+    await send(ctx.chat.id, ["<b>Top Solana movers (24h)</b>", ...lines, "", "/why &lt;ticker&gt; to explain one.", tail, "<i>Data by CoinGecko API</i>"].filter(Boolean).join("\n"));
   });
 
   bot.catch((err) => console.error("[bot]", err.error instanceof GrammyError ? err.error.description : err.error));

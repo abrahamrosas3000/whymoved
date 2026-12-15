@@ -37,9 +37,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             {children}
             <footer className="attr">
               <span>
-                Data provided by{" "}
+                Data by{" "}
                 <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">
-                  CoinGecko
+                  CoinGecko API
                 </a>
                 . Not financial advice.
               </span>

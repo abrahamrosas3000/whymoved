@@ -1,7 +1,7 @@
 import { fmtFact } from "./agent/format.ts";
 import type { Note } from "./agent/note.ts";
 
-const ATTRIBUTION = "Data provided by CoinGecko (https://www.coingecko.com/en/api)";
+const ATTRIBUTION = "Data by CoinGecko API (https://www.coingecko.com/en/api)";
 
 /** Plain-text rendering for the CLI, with the full fact table. */
 export function renderPlain(note: Note, opts: { facts?: boolean } = {}): string {
@@ -44,7 +44,7 @@ export function renderTelegram(note: Note, webUrl?: string): string {
   if (webUrl) links.push(`<a href="${webUrl.replace(/\/$/, "")}/note/${note.id}">Full note &amp; sources</a>`);
   if (note.anchor) links.push(`<a href="${note.anchor.explorerUrl}">Solana proof</a>`);
   if (links.length) lines.push("", links.join(" · "));
-  lines.push(`<i>Data provided by <a href="https://www.coingecko.com/en/api">CoinGecko</a></i>`);
+  lines.push(`<i>Data by <a href="https://www.coingecko.com/en/api">CoinGecko API</a></i>`);
   return lines.join("\n");
 }
 

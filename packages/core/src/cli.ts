@@ -38,7 +38,7 @@ async function main() {
       for (const m of movers) {
         console.log(`${m.symbol.padEnd(10)} ${fmtPct(m.change24hPct).padStart(8)}  vol ${fmtUsd(m.volume24hUsd ?? 0).padStart(9)}  ${m.coinId}`);
       }
-      console.log("\nData provided by CoinGecko");
+      console.log("\nData by CoinGecko API");
       return;
     }
     case "wallet": {

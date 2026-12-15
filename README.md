@@ -116,7 +116,7 @@ CoinGecko data is the whole product: every sentence in a note comes from these e
 
 The client (`packages/core/src/coingecko/client.ts`) sends the key in a header (never in the URL, so logged endpoints are key-free), retries 429/5xx with backoff, caches identical calls for 60s, and limits concurrency. A typical investigation makes ~10 calls and takes about 2 seconds.
 
-CoinGecko data is attributed wherever it is shown: in every note, the web footer, Telegram messages and CLI output.
+CoinGecko data is attributed as "Data by CoinGecko API" wherever it is shown: the web footer, every Telegram message and the CLI output.
 
 ## How Solana is used
 

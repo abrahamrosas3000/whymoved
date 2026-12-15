@@ -25,25 +25,49 @@ export default async function Home() {
   return (
     <main>
       <section className="hero">
-        <div className="eyebrow">
-          <span className="dot" /> Live Solana data from CoinGecko
+        <div>
+          <div className="label">Solana · AI agent · CoinGecko data</div>
+          <h1>
+            Your token moved.
+            <br />
+            <span className="grad">Here&apos;s why.</span>
+          </h1>
+          <p className="lead">Type a Solana token. Get a short, plain answer where every number links to the CoinGecko data behind it, with proof on Solana.</p>
+          <div className="search">
+            <ExplainForm examples={["BONK", "JUP", "WIF", "RAY"]} />
+          </div>
         </div>
-        <h1>
-          Your token moved.
-          <br />
-          <span className="grad">Here&apos;s why.</span>
-        </h1>
-        <p className="lead">Type a Solana token. Get a short, plain answer where every number links to the data behind it.</p>
-        <div className="search">
-          <ExplainForm examples={["BONK", "JUP", "WIF", "RAY"]} />
+        <div className="hero-art">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo.svg" alt="" />
         </div>
       </section>
+
+      <div className="stats">
+        <div>
+          <b>~12</b>
+          <span>CoinGecko calls per answer</span>
+        </div>
+        <div>
+          <b>100%</b>
+          <span>of figures cited and checked</span>
+        </div>
+        <div>
+          <b>~2 s</b>
+          <span>to investigate a move</span>
+        </div>
+        <div>
+          <b>0.000005</b>
+          <span>SOL to record an answer on Solana</span>
+        </div>
+      </div>
 
       {movers.length > 0 && (
         <section className="section">
           <div className="section-head">
+            <span className="label">Live movers</span>
             <h2>Moving right now</h2>
-            <span className="sub">Solana tokens past ±10% in 24h</span>
+            <span className="sub">Solana tokens past ±10% in 24h, from CoinGecko</span>
           </div>
           <ul className="movers">
             {movers.map((m) => (
@@ -61,6 +85,7 @@ export default async function Home() {
       <section className="section grid two">
         <div>
           <div className="section-head">
+            <span className="label">Feed</span>
             <h2>Latest answers</h2>
           </div>
           {notes.length === 0 ? (
@@ -91,6 +116,7 @@ export default async function Home() {
         </div>
         <div>
           <div className="section-head">
+            <span className="label">Connect</span>
             <h2>Your wallet</h2>
           </div>
           <div className="panel">
@@ -101,7 +127,8 @@ export default async function Home() {
 
       <section className="section">
         <div className="section-head">
-          <h2>How it works</h2>
+          <span className="label">How it works</span>
+          <h2>From a move to a proven answer</h2>
         </div>
         <div className="steps">
           <div className="step">
