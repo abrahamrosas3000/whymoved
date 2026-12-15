@@ -10,7 +10,7 @@ When a token you hold jumps or dumps, WhyMoved investigates and writes a short n
 
 ![Home](docs/home.png)
 
-**Demo video (1:40):** [`docs/whymoved-demo.mp4`](docs/whymoved-demo.mp4), a narrated recording of the live app.
+**Demo video (1:43):** [`docs/whymoved-demo.mp4`](docs/whymoved-demo.mp4), a narrated recording of the live app.
 
 ## What's original here
 
