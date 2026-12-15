@@ -59,8 +59,8 @@ export const config = {
     memoKeypairPath: fromRoot(str("SOLANA_MEMO_KEYPAIR")),
     /** Create the anchoring keypair on first start if the file is missing (it never leaves the server's disk). */
     memoAutoCreate: str("SOLANA_MEMO_AUTOCREATE") === "1",
-    /** Priority fee in micro-lamports per compute unit; the memo uses ~20k units, so 5000 adds ~100 lamports. */
-    priorityMicroLamports: num("SOLANA_PRIORITY_MICROLAMPORTS", 5000),
+    /** Priority fee in micro-lamports per compute unit; the memo is given 100k units, so 2000 adds ~200 lamports. */
+    priorityMicroLamports: num("SOLANA_PRIORITY_MICROLAMPORTS", 2000),
   },
   agent: {
     moveThresholdPct: num("MOVE_THRESHOLD_PCT", 10),

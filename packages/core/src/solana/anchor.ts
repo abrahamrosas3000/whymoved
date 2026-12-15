@@ -51,6 +51,8 @@ function payer(): Keypair {
 
 /** A memo transaction costs the 5,000-lamport base fee plus a small priority fee. Keep enough for that. */
 const MIN_LAMPORTS = 10_000;
+/** The Memo program logs the memo and checks signers; ~100 bytes needs well over 20k units. */
+const MEMO_CU_LIMIT = 100_000;
 let statusCache: { at: number; value: AnchorStatus } | undefined;
 
 export interface AnchorStatus {
@@ -72,7 +74,7 @@ export async function anchorStatus(): Promise<AnchorStatus> {
   let value: AnchorStatus = { enabled: true, cluster, address: kp.publicKey.toBase58(), ready: false };
   try {
     const lamports = await new Connection(config.solana.rpcUrl, "confirmed").getBalance(kp.publicKey);
-    const perNote = 5_000 + Math.ceil((20_000 * config.solana.priorityMicroLamports) / 1_000_000);
+    const perNote = 5_000 + Math.ceil((MEMO_CU_LIMIT * config.solana.priorityMicroLamports) / 1_000_000);
     value = { ...value, balanceSol: lamports / LAMPORTS_PER_SOL, ready: lamports >= MIN_LAMPORTS, notesLeft: Math.floor(lamports / perNote) };
   } catch {
     /* RPC unreachable: report not ready */
@@ -88,14 +90,14 @@ const withTimeout = <T>(p: Promise<T>, ms: number) =>
  * Writes "whymoved:v1:<noteId>:<sha256>" to Solana with the Memo program.
  * Anyone can later recompute the note's hash and compare it with the memo,
  * proving the note (and every figure in it) was not edited after publication.
- * Cost on mainnet: about 0.0000051 SOL per note.
+ * Cost on mainnet: about 0.0000052 SOL per note (the memo uses ~45k compute units).
  */
 export async function anchorNote(noteId: string, hash: string): Promise<{ cluster: string; signature: string; explorerUrl: string }> {
   const kp = payer();
   const connection = new Connection(config.solana.rpcUrl, "confirmed");
   const { blockhash, lastValidBlockHeight } = await connection.getLatestBlockhash("confirmed");
   const tx = new Transaction({ feePayer: kp.publicKey, blockhash, lastValidBlockHeight }).add(
-    ComputeBudgetProgram.setComputeUnitLimit({ units: 20_000 }),
+    ComputeBudgetProgram.setComputeUnitLimit({ units: MEMO_CU_LIMIT }),
     ComputeBudgetProgram.setComputeUnitPrice({ microLamports: config.solana.priorityMicroLamports }),
     new TransactionInstruction({
       programId: MEMO_PROGRAM_ID,
